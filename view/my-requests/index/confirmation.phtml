@@ -1,0 +1,108 @@
+<?php
+/**
+ * @var \Laminas\View\Renderer\PhpRenderer $this
+ * @var string $reference
+ * @var string $visitorEmail
+ * @var string $visitorName
+ * @var int $itemCount
+ * @var array $t  Configurable texts from settings
+ */
+
+$this->headTitle($t['confirm_heading']);
+
+// Build the lead text with substitutions
+$leadText = $t['confirm_lead'];
+$leadText = str_replace('{name}', $this->escapeHtml($visitorName ?: 'visitor'), $leadText);
+$leadText = str_replace('{count}', (int) $itemCount . ' object' . ($itemCount === 1 ? '' : 's'), $leadText);
+$leadText = str_replace('{email}', $this->escapeHtml($visitorEmail ?: ''), $leadText);
+?>
+
+<div class="myrequests-confirmation-page">
+
+    <div class="myrequests-confirm-card">
+        <div class="myrequests-check-circle">&#10003;</div>
+        <h1><?= $this->escapeHtml($t['confirm_heading']) ?></h1>
+        <p class="myrequests-ref">Reference: <strong><?= $this->escapeHtml($reference) ?></strong></p>
+
+        <p class="myrequests-confirm-lead">
+            <?= $leadText /* may contain allowed HTML; already escaped variables */ ?>
+        </p>
+
+        <div class="myrequests-wait-notice-big">
+            <strong><?= $this->escapeHtml($t['wait_notice_heading']) ?></strong>
+            <p><?= nl2br($this->escapeHtml($t['wait_notice'])) ?></p>
+        </div>
+
+        <div class="myrequests-next-steps">
+            <h3><?= $this->escapeHtml($t['confirm_next_heading']) ?></h3>
+            <p><?= $t['confirm_next_body'] /* HTML allowed */ ?></p>
+        </div>
+    </div>
+
+</div>
+
+<style>
+.myrequests-confirmation-page { max-width: 720px; margin: 3em auto; padding: 0 1em; }
+.myrequests-confirm-card {
+    background: #faf8f5;
+    border: 1px solid #e5e5e5;
+    padding: 2.5em 2em;
+    text-align: center;
+}
+.myrequests-check-circle {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: #2e7d32;
+    color: #fff;
+    font-size: 2em;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1em;
+    font-family: Arial, sans-serif;
+    font-weight: 700;
+}
+.myrequests-confirm-card h1 {
+    margin: 0 0 0.25em;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+}
+.myrequests-ref {
+    font-family: Arial, sans-serif;
+    color: #6b6b6b;
+    font-size: 0.85em;
+    letter-spacing: 0.04em;
+    margin: 0 0 1.5em;
+}
+.myrequests-confirm-lead {
+    max-width: 520px;
+    margin: 0 auto 1.5em;
+    line-height: 1.5;
+}
+.myrequests-wait-notice-big {
+    background: #fde8ec;
+    border-left: 3px solid #c8102e;
+    padding: 1em 1.25em;
+    margin: 1.5em auto;
+    font-family: Arial, sans-serif;
+    font-size: 0.9em;
+    line-height: 1.5;
+    text-align: left;
+    max-width: 560px;
+}
+.myrequests-wait-notice-big p { margin: 0.4em 0 0; }
+.myrequests-next-steps {
+    margin-top: 2em;
+    padding-top: 1.5em;
+    border-top: 1px solid #e5e5e5;
+    text-align: center;
+}
+.myrequests-next-steps h3 {
+    font-family: Arial, sans-serif;
+    font-size: 0.95em;
+    color: #6b6b6b;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 0 0 0.5em;
+    font-weight: 700;
+}
+.myrequests-next-steps p { margin: 0; font-size: 0.95em; color: #333; }
+</style>

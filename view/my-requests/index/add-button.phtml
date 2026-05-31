@@ -1,0 +1,34 @@
+<?php
+/**
+ * @var \Laminas\View\Renderer\PhpRenderer $this
+ * @var \Omeka\Api\Representation\ItemRepresentation $item
+ */
+$siteSlug  = $this->params()->fromRoute('site-slug');
+$addUrl    = $this->url('site/my-requests-add', ['site-slug' => $siteSlug, 'item-id' => $item->id()]);
+$viewUrl   = $this->url('site/my-requests', ['site-slug' => $siteSlug]);
+
+// Pull configurable button labels via Omeka's built-in setting() view helper
+$labelAdd          = $this->setting('myrequests_btn_add', '+ Add to my requests');
+$labelAlreadyAdded = $this->setting('myrequests_btn_already_added', '✓ Already added to my requests');
+$labelView         = $this->setting('myrequests_btn_view', 'View my requests');
+
+// Check whether this item is already in the visitor's selection
+$session = new \Laminas\Session\Container('MyRequests');
+$selection = $session->selection ?? [];
+$alreadyAdded = isset($selection[$item->id()]);
+?>
+<div class="myrequests-add-button" style="margin: 1.5em 0; padding: 1em; border-top: 1px solid #e5e5e5;">
+    <?php if ($alreadyAdded): ?>
+        <span class="button" style="background:#2e7d32;color:#fff;padding:10px 18px;font-family:Arial,sans-serif;font-weight:700;border-radius:2px;display:inline-block;cursor:default;">
+            <?= $this->escapeHtml($labelAlreadyAdded) ?>
+        </span>
+        &nbsp;
+        <a href="<?= $viewUrl ?>" style="color:#c8102e;margin-left:0.5em;"><?= $this->escapeHtml($labelView) ?></a>
+    <?php else: ?>
+        <a href="<?= $addUrl ?>" class="button" style="background:#c8102e;color:#fff;padding:10px 18px;text-decoration:none;font-family:Arial,sans-serif;font-weight:700;border-radius:2px;display:inline-block;">
+            <?= $this->escapeHtml($labelAdd) ?>
+        </a>
+        &nbsp;
+        <a href="<?= $viewUrl ?>" style="color:#c8102e;margin-left:0.5em;"><?= $this->escapeHtml($labelView) ?></a>
+    <?php endif; ?>
+</div>

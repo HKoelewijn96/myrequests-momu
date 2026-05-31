@@ -1,0 +1,399 @@
+<?php
+/**
+ * @var \Laminas\View\Renderer\PhpRenderer $this
+ * @var \Omeka\Api\Representation\ItemRepresentation[] $items
+ * @var \MyRequests\Form\RequestForm $form
+ * @var int $maxItems
+ * @var string $method 'smtp' or 'mailto'
+ * @var array $t Configurable texts from settings
+ * @var string $libraryEmail
+ * @var string $previewBody
+ */
+
+$this->headTitle($t['page_title']);
+$siteSlug = $this->params()->fromRoute('site-slug');
+$clearUrl = $this->url('site/my-requests-clear', ['site-slug' => $siteSlug]);
+$count = count($items);
+
+$isMailto = ($method === 'mailto');
+?>
+
+<div class="myrequests-page">
+    <div class="myrequests-head">
+        <h1><?= $this->escapeHtml($t['page_title']) ?></h1>
+        <span class="myrequests-count"><?= $count ?> of <?= $maxItems ?> objects selected</span>
+    </div>
+
+    <p class="myrequests-intro">
+        <?= nl2br($this->escapeHtml($t['intro_text'])) ?>
+        <br><br>
+        <?= nl2br($this->escapeHtml(str_replace('{max}', $maxItems, $t['max_notice']))) ?>
+    </p>
+
+    <?php if ($count === 0): ?>
+        <div class="myrequests-empty">
+            <p><?= $this->escapeHtml($t['empty_heading']) ?></p>
+            <p><?= $this->escapeHtml($t['empty_body']) ?></p>
+        </div>
+    <?php else: ?>
+
+        <h2 class="myrequests-step"><?= $this->escapeHtml($t['step1_heading']) ?></h2>
+        <ul class="myrequests-list">
+            <?php foreach ($items as $item): ?>
+                <li class="myrequests-item">
+                    <?php $media = $item->primaryMedia(); ?>
+                    <?php if ($media): ?>
+                        <img src="<?= $media->thumbnailUrl('square') ?>" alt="" class="myrequests-thumb">
+                    <?php else: ?>
+                        <div class="myrequests-thumb myrequests-thumb-empty"></div>
+                    <?php endif; ?>
+                    <div class="myrequests-item-info">
+                        <?php $identifier = $item->value('dcterms:identifier'); ?>
+                        <?php if ($identifier): ?>
+                            <span class="myrequests-id"><?= $this->escapeHtml((string) $identifier) ?></span>
+                        <?php endif; ?>
+                        <a href="<?= $item->siteUrl() ?>" class="myrequests-title">
+                            <?= $this->escapeHtml($item->displayTitle()) ?>
+                        </a>
+                        <?php $desc = (string) $item->value('dcterms:description'); ?>
+                        <?php if ($desc): ?>
+                            <p class="myrequests-desc"><?= $this->escapeHtml(mb_strimwidth($desc, 0, 160, '...')) ?></p>
+                        <?php endif; ?>
+                    </div>
+                    <a href="<?= $this->url('site/my-requests-remove', ['site-slug' => $siteSlug, 'item-id' => $item->id()]) ?>"
+                       class="myrequests-remove"><?= $this->escapeHtml($t['btn_remove']) ?></a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+
+        <?php if ($isMailto): ?>
+            <form action="javascript:void(0);" method="post">
+        <?php else: ?>
+            <?= $this->form()->openTag($form) ?>
+        <?php endif; ?>
+
+        <h2 class="myrequests-step"><?= $this->escapeHtml($t['step2_heading']) ?></h2>
+
+        <div class="myrequests-fields">
+            <?php foreach (['name', 'email', 'affiliation', 'preferred_time', 'purpose'] as $field): ?>
+                <div class="field">
+                    <?= $this->formLabel($form->get($field)) ?>
+                    <?= $this->formElement($form->get($field)) ?>
+                    <?= $this->formElementErrors($form->get($field)) ?>
+                </div>
+            <?php endforeach; ?>
+
+            <?php if (!empty($t['show_extra_checkbox'])): ?>
+                <div class="field field-checkbox">
+                    <label>
+                        <?= $this->formElement($form->get('extra_checkbox')) ?>
+                        <span><?= $this->escapeHtml($t['extra_checkbox_label']) ?></span>
+                    </label>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <h2 class="myrequests-step"><?= $this->escapeHtml($t['step3_heading']) ?></h2>
+
+        <div class="myrequests-step3-text">
+            <?= nl2br($isMailto ? $t['step3_text_mailto'] : $t['step3_text']) ?>
+        </div>
+
+        <div class="myrequests-wait-notice">
+            <strong><?= $this->escapeHtml($t['wait_notice_heading']) ?></strong><br>
+            <?= nl2br($this->escapeHtml($t['wait_notice'])) ?>
+        </div>
+
+        <div class="myrequests-actions">
+            <?= $this->formElement($form->get('submit')) ?>
+            <button type="button" id="myreq-copy-btn" class="button myreq-copy-btn"
+                    style="background:#fff;color:#c8102e;border:1px solid #c8102e;font-family:Arial,sans-serif;font-weight:700;padding:0.75em 1.5em;cursor:pointer;border-radius:2px;font-size:0.95em;letter-spacing:0.04em;margin-left:0.5em;">
+                <?= $this->escapeHtml($t['btn_copy']) ?>
+            </button>
+            <span id="myreq-copy-feedback" style="margin-left:0.75em;color:#2e7d32;font-family:Arial,sans-serif;font-size:0.85em;"></span>
+        </div>
+
+        <?= $this->form()->closeTag() ?>
+
+        <p class="myrequests-clear">
+            <a href="<?= $clearUrl ?>" onclick="return confirm('Are you sure you want to clear your entire request?');">
+                <?= $this->escapeHtml($t['btn_clear']) ?>
+            </a>
+        </p>
+
+        <!-- Data block: items list pre-rendered server-side. The JS uses this for both the
+             clipboard-copy button and (in mailto mode) the mailto link body. -->
+        <script type="application/json" id="myreq-items-text"><?= json_encode($previewBody, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
+        <script type="application/json" id="myreq-items-urls"><?= json_encode(array_map(function($item) { 
+            return [
+                'url' => $item->siteUrl(null, true),
+                'title' => $item->displayTitle(),
+                'id' => $item->value('dcterms:identifier') ? (string)$item->value('dcterms:identifier') : ''
+            ];
+        }, $items), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
+        <script type="application/json" id="myreq-config"><?= json_encode([
+            'method'        => $method,
+            'libraryEmail'  => $libraryEmail,
+            'itemCount'     => $count,
+            'siteTitle'     => $this->currentSite()->title(),
+            'showExtra'     => !empty($t['show_extra_checkbox']),
+            'extraLabel'    => $t['extra_checkbox_label'],
+            'heronLink'     => $heronLink,  // ADD THIS LINE
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
+
+        <script>
+        (function () {
+            var cfg = JSON.parse(document.getElementById('myreq-config').textContent);
+            var itemsText = JSON.parse(document.getElementById('myreq-items-text').textContent);
+
+            function getField(name) {
+                var el = document.getElementById('myreq-' + name);
+                return el ? el.value : '';
+            }
+            function isExtraChecked() {
+                var el = document.getElementById('myreq-extra-checkbox');
+                return el ? el.checked : false;
+            }
+
+            // Build the email body. Both clipboard-copy and mailto use this.
+            // In mailto mode there is no reference number — the visitor sends the
+            // email themselves, so a reference is generated client-side and is
+            // marked as a preview reference.
+            function buildBody(forSubmit) {
+                var line = '=======================================================';
+                var sep  = '-------------------------------------------------------';
+                var siteTitle = (cfg.siteTitle || '').toUpperCase();
+                var today = new Date();
+                var monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+                var dateStr = today.getDate() + ' ' + monthNames[today.getMonth()] + ' ' + today.getFullYear();
+                var reference = 'REQ-' + today.getFullYear()
+                    + String(today.getMonth()+1).padStart(2,'0')
+                    + String(today.getDate()).padStart(2,'0')
+                    + '-' + Math.floor(100 + Math.random() * 900);
+
+                var affiliation = getField('affiliation');
+                var preferredTime = getField('preferred-time') || '(not specified)';
+                var purpose = getField('purpose') || '(not filled in)';
+
+                var extraSection = '';
+                if (cfg.showExtra) {
+                    extraSection = sep + '\nADDITIONAL\n' + sep + '\n'
+                        + 'Wants complementary books : ' + (isExtraChecked() ? 'yes' : 'no') + '\n\n';
+                }
+
+                return line + '\n  CONSULTATION REQUEST - ' + siteTitle + '\n' + line + '\n\n'
+                    + 'Request date    : ' + dateStr + '\n'
+                    + 'Reference       : ' + reference + (forSubmit ? '' : ' (preview)') + '\n\n'
+                    + sep + '\nREQUESTER\n' + sep + '\n'
+                    + 'Name            : ' + (getField('name') || '(not filled in)') + '\n'
+                    + 'Email           : ' + (getField('email') || '(not filled in)') + '\n'
+                    + 'Affiliation     : ' + (affiliation || '-') + '\n\n'
+                    + sep + '\nPREFERRED TIME\n' + sep + '\n' + preferredTime + '\n\n'
+                    + sep + '\nPURPOSE OF CONSULTATION\n' + sep + '\n' + purpose + '\n\n'
+                    + extraSection
+                    + sep + '\nREQUESTED OBJECTS (' + cfg.itemCount + ')\n' + sep + '\n\n'
+                    + itemsText
+                    + line + '\n';
+            }
+
+            // Form-validity check (mirrors the HTML5 required attributes).
+            // Uses the browser's built-in form validation API.
+            function isFormValid() {
+                var formEl = document.querySelector('form');
+                if (!formEl) return true;
+                if (typeof formEl.reportValidity === 'function') {
+                    return formEl.reportValidity();
+                }
+                return formEl.checkValidity();
+            }
+
+            // ---- Copy to clipboard ----
+            var copyBtn = document.getElementById('myreq-copy-btn');
+            var feedback = document.getElementById('myreq-copy-feedback');
+            if (copyBtn) {
+                copyBtn.addEventListener('click', function () {
+                    var body = buildBody(false);
+                    var done = function () {
+                        feedback.textContent = '✓ Copied to clipboard';
+                        setTimeout(function () { feedback.textContent = ''; }, 3000);
+                    };
+                    if (navigator.clipboard && window.isSecureContext) {
+                        navigator.clipboard.writeText(body).then(done).catch(function () { fallbackCopy(body); done(); });
+                    } else {
+                        fallbackCopy(body); done();
+                    }
+                });
+            }
+
+            function fallbackCopy(text) {
+                var ta = document.createElement('textarea');
+                ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                try { document.execCommand('copy'); } catch (e) {}
+                document.body.removeChild(ta);
+            }
+
+            // ---- Mailto submission ----
+            // In mailto mode we hijack the form submit and open the user's email
+            // client instead of POSTing to the server. The selection is NOT
+            // cleared — we leave that to the visitor's responsibility, since we
+            // can't know whether they actually sent the email.
+            
+            function openMailtoLink() {
+                if (!isFormValid()) return false;
+
+                var itemUrls = JSON.parse(document.getElementById('myreq-items-urls').textContent);
+                var itemsList = itemUrls.map(function(item) {
+                    var prefix = item.id ? item.id + ' - ' : '';
+                    return prefix + item.title + '\n' + item.url;
+                }).join('\n\n');
+
+                var heronSection = cfg.heronLink ? 'Heron locations link:\n<' + cfg.heronLink + '>\n\n' : '';
+  
+                var body = 'Name: ' + getField('name') + '\n'
+                    + 'Email: ' + getField('email') + '\n'
+                    + 'Affiliation: ' + (getField('affiliation') || '-') + '\n'
+                    + 'Preferred time: ' + (getField('preferred-time') || '(not specified)') + '\n'
+                    + 'Purpose: ' + (getField('purpose') || '(not filled in)') + '\n\n'
+                    + heronSection  // ADD THIS LINE
+                    + 'Requested objects (' + cfg.itemCount + '):\n\n'
+                    + itemsList;
+
+                var subject = '[' + cfg.siteTitle + '] Consultation request - '
+                    + cfg.itemCount + ' object(s) - '
+                    + (getField('name') || 'visitor');
+
+                var to = encodeURIComponent(cfg.libraryEmail || '');
+                var qs = 'subject=' + encodeURIComponent(subject)
+                       + '&body=' + encodeURIComponent(body);
+
+                var mailtoUrl = 'mailto:' + to + '?' + qs;
+
+                // Sanity check: mailto URLs have practical length limits
+                // around 2000 characters in many clients. If we exceed
+                // that, warn the visitor and offer the clipboard copy.
+                if (mailtoUrl.length > 1900) {
+                    alert(
+                        'Your request is too large to open directly in an email program. '
+                        + 'Please use the "Copy to clipboard" button instead, then paste the message into a new email to '
+                        + (cfg.libraryEmail || 'the library')
+                        + '.'
+                    );
+                    return false;
+                }
+
+                window.location.href = mailtoUrl;
+                return false;
+            }
+            
+            if (cfg.method === 'mailto') {
+                var formEl = document.querySelector('form');
+                var submitBtn = document.getElementById('myreq-submit-btn');
+                
+                // Add click handler directly to the button
+                if (submitBtn) {
+                    submitBtn.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        openMailtoLink();
+                    });
+                }
+                
+                // Also catch form submit events
+                if (formEl) {
+                    formEl.addEventListener('submit', function (e) {
+                        e.preventDefault();
+                        openMailtoLink();
+                    });
+                }
+            }
+        })();
+        </script>
+
+    <?php endif; ?>
+</div>
+
+<style>
+.myrequests-page { max-width: 880px; margin: 2em auto; padding: 0 1em; }
+.myrequests-head { display: flex; justify-content: space-between; align-items: baseline; }
+.myrequests-count { color: #6b6b6b; font-size: 0.9em; font-family: Arial, sans-serif; }
+.myrequests-intro { max-width: 720px; margin: 0 0 2em; }
+.myrequests-empty {
+    border: 1px dashed #e5e5e5; background: #faf8f5;
+    padding: 3em 1.5em; text-align: center; color: #6b6b6b;
+}
+.myrequests-step {
+    font-family: Arial, sans-serif; font-size: 0.9em;
+    color: #6b6b6b; text-transform: uppercase; letter-spacing: 0.08em;
+    margin: 2em 0 1em; padding-top: 1em; border-top: 1px solid #e5e5e5;
+}
+.myrequests-step3-text p { margin: 0 0 0.8em; }
+.myrequests-step3-text { margin-bottom: 1em; }
+.myrequests-list { list-style: none; padding: 0; margin: 0 0 2em; }
+.myrequests-item {
+    display: flex; align-items: center; gap: 1em;
+    padding: 1em 0; border-bottom: 1px solid #e5e5e5;
+}
+.myrequests-thumb { width: 80px; height: 80px; object-fit: cover; background: #faf8f5; flex-shrink: 0; }
+.myrequests-thumb-empty { background: #faf8f5; border: 1px solid #e5e5e5; }
+.myrequests-item-info { flex: 1; }
+.myrequests-id {
+    display: inline-block; background: #c8102e; color: #fff;
+    font-family: Arial, sans-serif; font-size: 0.7em; font-weight: 700;
+    padding: 2px 6px; border-radius: 2px; margin-bottom: 4px;
+}
+.myrequests-title {
+    display: block; color: #c8102e; font-family: Arial, sans-serif;
+    font-weight: 700; text-decoration: none; font-size: 1em;
+}
+.myrequests-title:hover { text-decoration: underline; }
+.myrequests-desc { font-size: 0.85em; color: #333; margin: 4px 0 0; }
+.myrequests-remove {
+    color: #6b6b6b; font-size: 0.8em; font-family: Arial, sans-serif;
+    text-decoration: underline;
+}
+.myrequests-remove:hover { color: #c8102e; }
+.myrequests-fields .field { margin-bottom: 1em; }
+.myrequests-fields .field label {
+    display: block; font-weight: 700; margin-bottom: 0.3em;
+    font-family: Arial, sans-serif; font-size: 0.85em;
+    text-transform: uppercase; letter-spacing: 0.04em;
+}
+.myrequests-fields .field input,
+.myrequests-fields .field textarea {
+    width: 100%; max-width: 600px; padding: 0.5em;
+    font-family: Georgia, serif; font-size: 0.95em;
+    border: 1px solid #ccc; border-radius: 2px;
+}
+.myrequests-fields .field textarea { min-height: 90px; }
+.myrequests-fields .field textarea#myreq-purpose { min-height: 130px; }
+.myrequests-fields .field textarea#myreq-preferred-time { min-height: 80px; }
+.myrequests-fields .field-checkbox label {
+    display: flex; align-items: flex-start; gap: 0.5em;
+    text-transform: none; letter-spacing: normal;
+    font-weight: normal; font-family: Georgia, serif;
+    font-size: 0.95em; cursor: pointer;
+}
+.myrequests-fields .field-checkbox input[type=checkbox] {
+    width: auto; margin-top: 0.25em; flex-shrink: 0;
+}
+.myrequests-wait-notice {
+    background: #fde8ec; border-left: 3px solid #c8102e;
+    padding: 0.8em 1em; margin: 1em 0;
+    font-family: Arial, sans-serif; font-size: 0.9em; line-height: 1.5;
+}
+.myrequests-actions { margin: 1.5em 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
+.myrequests-actions input[type=submit] {
+    background: #c8102e; color: #fff; border: none;
+    font-family: Arial, sans-serif; font-weight: 700;
+    padding: 0.75em 1.5em; cursor: pointer; border-radius: 2px;
+    font-size: 0.95em; letter-spacing: 0.04em;
+}
+.myrequests-actions input[type=submit]:hover { background: #a00d25; }
+.myreq-copy-btn:hover { background: #c8102e !important; color: #fff !important; }
+.myrequests-clear {
+    margin-top: 2em; padding-top: 1em; border-top: 1px solid #e5e5e5;
+    font-family: Arial, sans-serif; font-size: 0.85em;
+}
+.myrequests-clear a { color: #6b6b6b; text-decoration: underline; }
+.myrequests-clear a:hover { color: #c8102e; }
+</style>
