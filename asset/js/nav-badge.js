@@ -14,10 +14,7 @@
     var data = window.MyRequestsBadge || { count: 0, max: 5 };
     var count = parseInt(data.count, 10) || 0;
 
-    // Nothing to show if the selection is empty
-    if (count <= 0) return;
-
-    // Add the styles once per page
+    // Add the styles once per page (always, so AJAX updates can create badges)
     if (!document.getElementById('myreq-badge-styles')) {
         var style = document.createElement('style');
         style.id = 'myreq-badge-styles';
@@ -44,14 +41,10 @@
     }
 
     function addBadges() {
-        // Find any link that points to a "/my-requests" URL
         var links = document.querySelectorAll('a[href]');
-        var added = 0;
         links.forEach(function (link) {
             var href = link.getAttribute('href') || '';
-            // Match URLs ending in /my-requests (optionally with a trailing slash)
             if (!/\/my-requests\/?$/.test(href)) return;
-            // Don't add twice
             if (link.querySelector('.myreq-nav-badge')) return;
 
             var badge = document.createElement('span');
@@ -59,16 +52,32 @@
             badge.textContent = count;
             badge.title = count + ' item' + (count === 1 ? '' : 's') + ' in your request list';
             link.appendChild(badge);
-            added++;
         });
-        if (added === 0) {
-            console.log('[MyRequests] nav badge: no "My Requests" link found in the page');
-        }
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', addBadges);
-    } else {
-        addBadges();
+    // Global function so AJAX add/remove can update the badge without a page reload
+    window.MyRequestsUpdateBadge = function (newCount) {
+        var badges = document.querySelectorAll('.myreq-nav-badge');
+        if (newCount <= 0) {
+            badges.forEach(function (b) { b.remove(); });
+            return;
+        }
+        if (badges.length === 0) {
+            count = newCount;
+            addBadges();
+        } else {
+            badges.forEach(function (b) {
+                b.textContent = newCount;
+                b.title = newCount + ' item' + (newCount === 1 ? '' : 's') + ' in your request list';
+            });
+        }
+    };
+
+    if (count > 0) {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', addBadges);
+        } else {
+            addBadges();
+        }
     }
 })();
