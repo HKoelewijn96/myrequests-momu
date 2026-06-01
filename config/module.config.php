@@ -95,6 +95,7 @@ return [
             'myrequests_library_email'       => '',
             'myrequests_max_items'           => 5,
             'myrequests_send_confirmation'   => true,
+            'myrequests_confirm_email_body'  => "Dear {name},\n\nThank you for your consultation request. A staff member will contact you within 3 working days to confirm the availability of the objects and your preferred time slot.\n\nPlease wait for this confirmation before planning your visit - your appointment is not yet final.\n\nYour reference: {reference}",
 
             // Heron staff link — base URL used to generate a clickable link
             // in the email that pre-loads the requested items in the staff

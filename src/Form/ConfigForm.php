@@ -298,6 +298,16 @@ class ConfigForm extends Form
         ]);
 
         $this->add([
+            'name' => 'myrequests_confirm_email_body',
+            'type' => Element\Textarea::class,
+            'options' => [
+                'label' => '[Confirmation email] Email body sent to the visitor',
+                'info'  => 'Use {name} for the visitor\'s name and {reference} for the request reference. A copy of the request is always appended below this text.',
+            ],
+            'attributes' => ['rows' => 8],
+        ]);
+
+        $this->add([
             'name' => 'myrequests_confirm_next_heading',
             'type' => Element\Text::class,
             'options' => ['label' => '[Confirmation page] "Next steps" heading (SMTP mode only)'],

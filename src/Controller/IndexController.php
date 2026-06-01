@@ -67,7 +67,7 @@ class IndexController extends AbstractActionController
                 $siteTitle = $this->currentSite()->title();
                 $body      = $this->buildEmailBody($data, $items, $reference, $siteTitle, $t);
 
-                $this->sendRequestEmails($data, $items, $reference, $body);
+                $this->sendRequestEmails($data, $items, $reference, $body, $t);
 
                 $this->stashConfirmation([
                     'reference'    => $reference,
@@ -360,7 +360,7 @@ class IndexController extends AbstractActionController
         return $heronSection . $list;
     }
 
-    protected function sendRequestEmails(array $data, array $items, string $reference, string $body): void
+    protected function sendRequestEmails(array $data, array $items, string $reference, string $body, array $t): void
     {
         $settings    = $this->settings();
         $libraryEmail = $this->getLibraryEmail();
@@ -383,23 +383,32 @@ class IndexController extends AbstractActionController
 
         if ($settings->get('myrequests_send_confirmation', true)) {
             try {
-                $confirmBody = sprintf(
-                    "Dear %s,\n\n"
-                    . "Thank you for your consultation request. A staff member will contact you within 3 working days to confirm the availability of the objects and your preferred time slot.\n\n"
-                    . "Please wait for this confirmation before planning your visit - your appointment is not yet final.\n\n"
-                    . "Your reference: %s\n\n"
-                    . "-- A copy of your request is included below for reference --\n\n"
-                    . "%s",
-                    $data['name'], $reference, $body
-                );
+                $visitorBody = $this->buildEmailBody($data, $items, $reference, $siteTitle, array_merge($t, ['heron_base_url' => '']));
+                $emailIntro = $settings->get('myrequests_confirm_email_body', '');
+                $emailIntro = str_replace(['{name}', '{reference}'], [$data['name'], $reference], $emailIntro);
+                $confirmBody = $emailIntro
+                    . "\n\n-- A copy of your request is included below for reference --\n\n"
+                    . $visitorBody;
                 $confirmMessage = $mailer->createMessage();
                 $confirmMessage->setTo($data['email'])
                     ->setSubject('Your consultation request has been received (' . $reference . ')')
                     ->setBody($confirmBody);
                 $mailer->send($confirmMessage);
             } catch (\Exception $e) {
-                // non-fatal
+                error_log('[MyRequests] Confirmation email failed: ' . $e->getMessage());
             }
         }
+
+        // Laminas\Mail\Transport\Smtp::__destruct() calls disconnect() which calls quit()
+        // again internally — uncaught — causing a Fatal Error when the SMTP server has
+        // already closed the socket. Null out the connection so the destructor exits early.
+        try {
+            $transport = $mailer->getTransport();
+            if ($transport instanceof \Laminas\Mail\Transport\Smtp) {
+                $ref = new \ReflectionProperty($transport, 'connection');
+                $ref->setAccessible(true);
+                $ref->setValue($transport, null);
+            }
+        } catch (\Throwable $ignored) {}
     }
 }
