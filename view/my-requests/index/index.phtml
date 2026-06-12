@@ -11,6 +11,7 @@
  */
 
 $this->headTitle($t['page_title']);
+$uppercaseHeadings = (bool) $this->setting('myrequests_uppercase_headings', false);
 $siteSlug = $this->params()->fromRoute('site-slug');
 $clearUrl = $this->url('site/my-requests-clear', ['site-slug' => $siteSlug]);
 $count = count($items);
@@ -73,13 +74,16 @@ $isMailto = ($method === 'mailto');
         <?php endif; ?>
 
         <h2 class="myrequests-step"><?= $this->escapeHtml($t['step2_heading']) ?></h2>
+        <p class="myrequests-required-note">* Required</p>
 
         <div class="myrequests-fields">
             <?php foreach (['name', 'email', 'affiliation', 'preferred_time', 'purpose'] as $field): ?>
-                <div class="field">
-                    <?= $this->formLabel($form->get($field)) ?>
-                    <?= $this->formElement($form->get($field)) ?>
-                    <?= $this->formElementErrors($form->get($field)) ?>
+                <?php $element = $form->get($field); ?>
+                <?php $isRequired = (bool) $element->getAttribute('required'); ?>
+                <div class="field <?= $isRequired ? 'field-required' : 'field-optional' ?>">
+                    <?= $this->formLabel($element) ?>
+                    <?= $this->formElement($element) ?>
+                    <?= $this->formElementErrors($element) ?>
                 </div>
             <?php endforeach; ?>
 
@@ -92,6 +96,18 @@ $isMailto = ($method === 'mailto');
                 </div>
             <?php endif; ?>
         </div>
+
+        <script>
+        // Grow each textarea until its placeholder fits without scrolling
+        document.querySelectorAll('.myrequests-fields textarea').forEach(function (ta) {
+            if (!ta.placeholder) return;
+            var prev = ta.value;
+            ta.value = ta.placeholder;
+            ta.style.minHeight = 'auto';
+            ta.style.minHeight = ta.scrollHeight + 'px';
+            ta.value = prev;
+        });
+        </script>
 
         <h2 class="myrequests-step"><?= $this->escapeHtml($t['step3_heading']) ?></h2>
 
@@ -322,8 +338,9 @@ $isMailto = ($method === 'mailto');
     padding: 3em 1.5em; text-align: center; color: #6b6b6b;
 }
 .myrequests-step {
-    font-family: Arial, sans-serif; font-size: 0.9em;
-    color: #6b6b6b; text-transform: uppercase; letter-spacing: 0.08em;
+    font-family: Arial, sans-serif; font-size: 20px;
+    color: #6b6b6b; letter-spacing: <?= $uppercaseHeadings ? '0.08em' : '0' ?>;
+    <?= $uppercaseHeadings ? 'text-transform: uppercase;' : '' ?>
     margin: 2em 0 1em; padding-top: 1em; border-top: 1px solid #e5e5e5;
 }
 .myrequests-step3-text p { margin: 0 0 0.8em; }
@@ -355,8 +372,9 @@ $isMailto = ($method === 'mailto');
 .myrequests-fields .field { margin-bottom: 1em; }
 .myrequests-fields .field label {
     display: block; font-weight: 700; margin-bottom: 0.3em;
-    font-family: Arial, sans-serif; font-size: 0.85em;
-    text-transform: uppercase; letter-spacing: 0.04em;
+    font-family: Arial, sans-serif; font-size: 16px;
+    letter-spacing: <?= $uppercaseHeadings ? '0.04em' : '0' ?>;
+    <?= $uppercaseHeadings ? 'text-transform: uppercase;' : '' ?>
 }
 .myrequests-fields .field input,
 .myrequests-fields .field textarea {
@@ -377,9 +395,9 @@ $isMailto = ($method === 'mailto');
     width: auto; margin-top: 0.25em; flex-shrink: 0;
 }
 .myrequests-wait-notice {
-    background: #fde8ec; border-left: 3px solid #c8102e;
-    padding: 0.8em 1em; margin: 1em 0;
-    font-family: Arial, sans-serif; font-size: 0.9em; line-height: 1.5;
+    background: #fde8ec; border-left: 5px solid #c8102e;
+    padding: 1em 1.25em; margin: 1.5em 0;
+    font-family: Arial, sans-serif; font-size: 1em; line-height: 1.6;
 }
 .myrequests-actions { margin: 1.5em 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
 .myrequests-actions input[type=submit] {
@@ -396,4 +414,20 @@ $isMailto = ($method === 'mailto');
 }
 .myrequests-clear a { color: #6b6b6b; text-decoration: underline; }
 .myrequests-clear a:hover { color: #c8102e; }
+.myrequests-required-note {
+    font-family: Arial, sans-serif; font-size: 0.8em;
+    color: #6b6b6b; margin: -0.5em 0 1em;
+}
+.field-required label::after {
+    content: ' *';
+    color: #c8102e;
+}
+.field-optional label::after {
+    content: ' (optional)';
+    color: #999;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 0.9em;
+}
 </style>

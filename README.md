@@ -22,7 +22,10 @@ require a developer.
 
 - **"Add to my requests" button** on item show pages, plus a smaller "+ Request"
   button injected on item thumbnails on browse pages. Items already in the
-  selection have no button — preventing accidental double-adds.
+  selection have no button — preventing accidental double-adds. When the
+  selection is full, the browse button switches to a greyed-out "Max reached"
+  state with a tooltip on click; the detail-page button is replaced with a
+  warning notice and a link to the request page.
 - **Resource Page Block** integration — site admins can place the "Add to my
   requests" button anywhere on item pages via *Theme → Configure resource pages*.
 - **Browse-page button is toggleable** from the admin config, in case sites
@@ -53,8 +56,12 @@ require a developer.
   of the requested objects list that pre-loads all requested items in the
   Heron staff catalog, so library staff can look up locations in one click.
   The base URL is configurable.
+- **Required/optional field indicators** — required fields are marked with a
+  red `*` and a `* Required` legend; the optional affiliation field is labelled
+  `(optional)`.
 - **Confirmation page** after submit (SMTP mode only), with a unique reference
-  number and a prominent "wait for staff confirmation" notice.
+  number, a prominent "wait for staff confirmation" notice, and the MoMu
+  library house rules image with a link to the library page.
 - **Navigation badge** that shows the current item count next to a "My
   Requests" navigation link on every public site page.
 - **Fully customizable visitor-facing texts** — page titles, intro paragraphs,
@@ -151,9 +158,13 @@ unless you add it as a custom link:
 
 - On any item show page where the block has been placed: a red "+ Add to my
   requests" button. After adding, the button changes to a green "✓ Already
-  added to my requests" indicator.
+  added to my requests" indicator. When the selection is full, the button is
+  replaced by a yellow "You've reached the maximum of N objects" warning with
+  a link to the request page.
 - On the items browse page (if browse-button is enabled): a small "+ Request"
   button on each thumbnail. Items already in the selection have no button.
+  When the selection is full, remaining thumbnails show a greyed-out "Max
+  reached" button; clicking it shows a brief tooltip.
 - In the navigation: a "My Requests" link with a small red badge showing the
   current item count (only visible when the count is at least 1).
 - On `/my-requests`: their selection, a 5-field form (name, email, affiliation,
@@ -185,6 +196,12 @@ settings by prefix in the field labels:
 | Maximum items per request | `5` | Hard limit enforced when adding items. |
 | Send confirmation email to the visitor | `on` | SMTP mode only. Sends a copy of the request to the visitor's email after submit. |
 | Heron staff link — base URL | `https://heron.libis.be/momu/admin/item?id[]=` | Generates a clickable link in the email that pre-loads the requested items in the Heron staff catalog. The base URL is appended with the Omeka item ID for each requested item (the numeric ID at the end of an item's URL — for `/item/123`, the value `123` is used). Leave blank to disable the Heron link. |
+
+### `[Appearance]`
+
+| Setting | Default | Purpose |
+|---|---|---|
+| Show step headings and field labels in FULL CAPS | `off` | When enabled, step headings (e.g. "1. Selected objects") and form field labels are displayed in uppercase with letter-spacing. When disabled, normal casing is used. |
 
 ### `[Browse]`, `[Page]`, `[Step headings]`, `[Time]`, `[Extra checkbox]`, `[Buttons]`, `[Form]`, `[Confirmation page]`
 
@@ -358,16 +375,14 @@ or clear OPcache to load the latest `Module.php`.
 
 ### Navigation badge doesn't appear
 
-Open the browser console on a public site page. You should see one of:
+Open the browser console on a public site page. If you see:
 
-- `[MyRequests] selection has N item(s)` — JavaScript is loaded and the
-  selection is read correctly.
 - `[MyRequests] nav badge: no "My Requests" link found in the page` — the
   navigation link's URL doesn't match the expected pattern. Make sure the
   Custom URL navigation entry uses the full path with a leading slash, such
   as `/s/your-site-slug/my-requests`, not just `my-requests`.
 
-If you see no `[MyRequests]` log lines at all, `nav-badge.js` is not being
+If no `[MyRequests]` lines appear at all, `nav-badge.js` is not being
 loaded — verify that the file exists at
 `modules/MyRequests/asset/js/nav-badge.js` and is readable by the web server.
 

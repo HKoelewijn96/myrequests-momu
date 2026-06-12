@@ -150,10 +150,12 @@ class IndexController extends AbstractActionController
     public function addAction()
     {
         $itemId = (int) $this->params('item-id');
+        $isAjax = $this->getRequest()->isXmlHttpRequest();
 
         try {
             $this->api()->read('items', $itemId);
         } catch (\Exception $e) {
+            if ($isAjax) return $this->jsonResponse(['success' => false, 'error' => 'not_found']);
             $this->messenger()->addError('Item not found.');
             return $this->redirect()->toRoute('site', ['site-slug' => $this->params('site-slug')]);
         }
@@ -162,8 +164,10 @@ class IndexController extends AbstractActionController
         $max = (int) $this->settings()->get('myrequests_max_items', 5);
 
         if (isset($selection[$itemId])) {
+            if ($isAjax) return $this->jsonResponse(['success' => false, 'error' => 'already_added', 'count' => count($selection), 'max' => $max]);
             $this->messenger()->addWarning('This item is already in your requests.');
         } elseif (count($selection) >= $max) {
+            if ($isAjax) return $this->jsonResponse(['success' => false, 'error' => 'max_reached', 'count' => count($selection), 'max' => $max]);
             $this->messenger()->addError(sprintf(
                 'You have reached the maximum of %d objects. If you want to consult more, mention this in the purpose field of your request.',
                 $max
@@ -171,6 +175,7 @@ class IndexController extends AbstractActionController
         } else {
             $selection[$itemId] = true;
             $this->saveSelection($selection);
+            if ($isAjax) return $this->jsonResponse(['success' => true, 'count' => count($selection), 'max' => $max]);
             $this->messenger()->addSuccess('Item added to My Requests.');
         }
 
@@ -181,6 +186,14 @@ class IndexController extends AbstractActionController
         return $this->redirect()->toRoute('site/my-requests', [
             'site-slug' => $this->params('site-slug'),
         ]);
+    }
+
+    protected function jsonResponse(array $data): \Laminas\Http\Response
+    {
+        $response = $this->getResponse();
+        $response->getHeaders()->addHeaderLine('Content-Type', 'application/json');
+        $response->setContent(json_encode($data));
+        return $response;
     }
 
     public function removeAction()

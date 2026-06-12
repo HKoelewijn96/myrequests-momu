@@ -113,6 +113,9 @@ return [
             'myrequests_empty_heading'       => 'You haven\'t selected any objects yet.',
             'myrequests_empty_body'          => 'Browse the collection and click "+ Add to my requests" on any item\'s page.',
 
+            // Appearance
+            'myrequests_uppercase_headings'  => false,
+
             // Step headings
             'myrequests_step1_heading'       => '1. Selected objects',
             'myrequests_step2_heading'       => '2. Your details and visit preferences',

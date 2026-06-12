@@ -107,6 +107,16 @@ class ConfigForm extends Form
             'attributes' => ['rows' => 2],
         ]);
 
+        // ========== SECTION: Appearance ==========
+        $this->add([
+            'name' => 'myrequests_uppercase_headings',
+            'type' => Element\Checkbox::class,
+            'options' => [
+                'label' => '[Appearance] Show step headings and field labels in FULL CAPS',
+                'info'  => 'When enabled, step headings (1. Selected objects, etc.) and form field labels are displayed in uppercase.',
+            ],
+        ]);
+
         // ========== SECTION: Step headings ==========
         $this->add([
             'name' => 'myrequests_step1_heading',
