@@ -102,11 +102,14 @@ class Module extends AbstractModule
         $browseLabel = $settings->get('myrequests_btn_browse_add', '+ Request');
         $addUrlTemplate = $view->url('site/my-requests-add', ['site-slug' => $siteSlug, 'item-id' => 'ITEMID']);
 
+        $max = (int) $settings->get('myrequests_max_items', 5);
+
         echo '<script>window.MyRequestsConfig = '
             . json_encode([
                 'selectedIds'    => $selectedIds,
                 'addUrlTemplate' => $addUrlTemplate,
                 'buttonLabel'    => $browseLabel,
+                'max'            => $max,
             ])
             . ';</script>';
         echo '<script src="' . $view->assetUrl('js/browse-inject.js', 'MyRequests') . '" defer></script>';

@@ -13,22 +13,65 @@ $labelAlreadyAdded = $this->setting('myrequests_btn_already_added', '✓ Already
 $labelView         = $this->setting('myrequests_btn_view', 'View my requests');
 
 // Check whether this item is already in the visitor's selection
-$session = new \Laminas\Session\Container('MyRequests');
+$session   = new \Laminas\Session\Container('MyRequests');
 $selection = $session->selection ?? [];
+$maxItems  = (int) $this->setting('myrequests_max_items', 5);
 $alreadyAdded = isset($selection[$item->id()]);
+$maxReached   = !$alreadyAdded && count($selection) >= $maxItems;
 ?>
-<div class="myrequests-add-button" style="margin: 1.5em 0; padding: 1em; border-top: 1px solid #e5e5e5;">
+<div id="myreq-addbtn-<?= $item->id() ?>"
+     class="myrequests-add-button"
+     style="margin: 1.5em 0; padding: 1em; border-top: 1px solid #e5e5e5;"
+     data-add-url="<?= $addUrl ?>"
+     data-view-url="<?= $viewUrl ?>"
+     data-label-added="<?= $this->escapeHtml($labelAlreadyAdded) ?>"
+     data-label-view="<?= $this->escapeHtml($labelView) ?>"
+     data-max="<?= $maxItems ?>">
     <?php if ($alreadyAdded): ?>
         <span class="button" style="background:#2e7d32;color:#fff;padding:10px 18px;font-family:Arial,sans-serif;font-weight:700;border-radius:2px;display:inline-block;cursor:default;">
             <?= $this->escapeHtml($labelAlreadyAdded) ?>
         </span>
         &nbsp;
         <a href="<?= $viewUrl ?>" style="color:#c8102e;margin-left:0.5em;"><?= $this->escapeHtml($labelView) ?></a>
+    <?php elseif ($maxReached): ?>
+        <span style="display:inline-block;padding:10px 14px;background:#fff3cd;border:1px solid #ffc107;font-family:Arial,sans-serif;font-size:0.9em;border-radius:2px;">
+            You've reached the maximum of <?= $maxItems ?> objects.
+        </span>
+        &nbsp;
+        <a href="<?= $viewUrl ?>" style="color:#c8102e;margin-left:0.5em;"><?= $this->escapeHtml($labelView) ?></a>
     <?php else: ?>
-        <a href="<?= $addUrl ?>" class="button" style="background:#c8102e;color:#fff;padding:10px 18px;text-decoration:none;font-family:Arial,sans-serif;font-weight:700;border-radius:2px;display:inline-block;">
+        <a href="<?= $addUrl ?>" id="myreq-add-<?= $item->id() ?>" class="button" style="background:#c8102e;color:#fff;padding:10px 18px;text-decoration:none;font-family:Arial,sans-serif;font-weight:700;border-radius:2px;display:inline-block;">
             <?= $this->escapeHtml($labelAdd) ?>
         </a>
         &nbsp;
         <a href="<?= $viewUrl ?>" style="color:#c8102e;margin-left:0.5em;"><?= $this->escapeHtml($labelView) ?></a>
     <?php endif; ?>
 </div>
+<?php if (!$alreadyAdded && !$maxReached): ?>
+<script>
+(function () {
+    var btn = document.getElementById('myreq-add-<?= $item->id() ?>');
+    if (!btn) return;
+    btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        var wrap = document.getElementById('myreq-addbtn-<?= $item->id() ?>');
+        fetch(btn.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                var viewUrl  = wrap.dataset.viewUrl;
+                var labelView = wrap.dataset.labelView;
+                if (data.success) {
+                    wrap.innerHTML = '<span class="button" style="background:#2e7d32;color:#fff;padding:10px 18px;font-family:Arial,sans-serif;font-weight:700;border-radius:2px;display:inline-block;cursor:default;">'
+                        + wrap.dataset.labelAdded + '</span>'
+                        + '&nbsp;<a href="' + viewUrl + '" style="color:#c8102e;margin-left:0.5em;">' + labelView + '</a>';
+                    if (window.MyRequestsUpdateBadge) window.MyRequestsUpdateBadge(data.count);
+                } else if (data.error === 'max_reached') {
+                    wrap.innerHTML = '<span style="display:inline-block;padding:10px 14px;background:#fff3cd;border:1px solid #ffc107;font-family:Arial,sans-serif;font-size:0.9em;border-radius:2px;">You\'ve reached the maximum of ' + data.max + ' objects.</span>'
+                        + '&nbsp;<a href="' + viewUrl + '" style="color:#c8102e;margin-left:0.5em;">' + labelView + '</a>';
+                    if (window.MyRequestsUpdateBadge) window.MyRequestsUpdateBadge(data.count);
+                }
+            });
+    });
+})();
+</script>
+<?php endif; ?>
