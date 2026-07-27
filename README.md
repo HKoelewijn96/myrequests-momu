@@ -16,7 +16,12 @@ The module works for anonymous visitors (no login required), keeps the
 selection in the browser session, and enforces a configurable maximum number
 of items per request. All visitor-facing texts and button labels are editable
 from the admin configuration screen, so day-to-day wording changes don't
-require a developer.
+require developement effort.
+
+***Development note***: This module was built almost entirely with Claude Code (Anthropic) as part of an internship project,
+targeting Omeka S 4.2.0. It was developed for one specific installation (MoMu Antwerp Fashion Museum's Studiecollectie) and reflects that use case
+in terms of naming and assumptions about workflow. Since it has not been generalized or hardened for broader distribution, it should be
+reviewed carefully before reuse elsewhere.
 
 ## Features
 
