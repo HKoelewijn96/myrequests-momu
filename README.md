@@ -1,6 +1,6 @@
 # My Requests (module for Omeka S)
 
-[My Requests] is a module for [Omeka S] that lets visitors collect items into a
+My Requests is a module for [Omeka S] that lets visitors collect items into a
 "requests basket" and submit a structured consultation request to the library.
 It was built for the MoMu (Antwerp Fashion Museum) Studiecollectie to give
 visitors — researchers, students, designers, hobbyists — a low-friction way to
